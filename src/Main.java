@@ -8,11 +8,15 @@ import java.util.List;
 import java.util.Scanner;
 
 public class Main {
+    private static final String A_APURAR = "A apurar";
+
     public static void main(String[] args) {
         Scanner entrada = new Scanner(System.in);
         List<Conferencia> conferencias = new ArrayList<>();
 
         System.out.println("=== CONFERE ===");
+        System.out.print("Número da nota fiscal ou do pedido (Enter para deixar em branco): ");
+        String referencia = entrada.hasNextLine() ? entrada.nextLine().strip() : "";
 
         do {
             String produto = lerProduto(entrada);
@@ -48,10 +52,10 @@ public class Main {
         } while (lerConfirmacao(entrada, "Deseja conferir outro produto? (s/n): "));
 
         if (!conferencias.isEmpty()) {
-            exibirResumo(conferencias);
+            exibirResumo(referencia, conferencias);
             if (lerConfirmacao(entrada, "Deseja exportar o resumo para CSV? (s/n): ")) {
                 try {
-                    Path arquivo = exportarCsv(conferencias);
+                    Path arquivo = exportarCsv(referencia, conferencias);
                     System.out.println("CSV salvo em: " + arquivo);
                 } catch (IOException erro) {
                     System.out.println("Não foi possível salvar o CSV: " + erro.getMessage());
@@ -76,10 +80,33 @@ public class Main {
         }
     }
 
-    private static void exibirResumo(List<Conferencia> conferencias) {
+    private static void exibirResumo(String referencia, List<Conferencia> conferencias) {
+        int corretos = 0;
+        int faltas = 0;
+        int sobras = 0;
+        int aApurar = 0;
+
+        for (Conferencia conferencia : conferencias) {
+            switch (conferencia.situacao()) {
+                case CORRETO -> corretos++;
+                case FALTA -> faltas++;
+                case SOBRA -> sobras++;
+            }
+            if (conferencia.pendenteDeApuracao()) {
+                aApurar++;
+            }
+        }
+
         System.out.println();
         System.out.println("=== RESUMO DA CONFERÊNCIA ===");
+        if (!referencia.isEmpty()) {
+            System.out.println("Nota fiscal ou pedido: " + referencia);
+        }
         System.out.println("Total de itens conferidos: " + conferencias.size());
+        System.out.println("Corretos: " + corretos);
+        System.out.println("Com falta: " + faltas);
+        System.out.println("Com sobra: " + sobras);
+        System.out.println("Divergências a apurar: " + aApurar);
         for (Conferencia conferencia : conferencias) {
             System.out.println(conferencia.produto()
                     + " | Esperada: " + conferencia.quantidadeEsperada()
@@ -91,14 +118,17 @@ public class Main {
         }
     }
 
-    private static Path exportarCsv(List<Conferencia> conferencias) throws IOException {
+    private static Path exportarCsv(String referencia, List<Conferencia> conferencias)
+            throws IOException {
         Path arquivo = Files.createTempFile(Path.of(".").toAbsolutePath().normalize(),
                 "conferencia-", ".csv");
 
         try (BufferedWriter csv = Files.newBufferedWriter(arquivo, StandardCharsets.UTF_8)) {
             // O BOM ajuda o Excel a identificar a codificação UTF-8.
             csv.write('\uFEFF');
-            csv.write("Produto;Quantidade esperada;Quantidade recebida;Diferença;Resultado;Justificativa\r\n");
+            csv.write("Produto;Quantidade esperada;Quantidade recebida;Diferença;Resultado;Justificativa;"
+                    + "Nota fiscal ou pedido\r\n");
+            String referenciaCsv = campoCsv(referencia);
             for (Conferencia conferencia : conferencias) {
                 csv.write(String.join(";",
                         campoCsv(conferencia.produto()),
@@ -106,7 +136,8 @@ public class Main {
                         Integer.toString(conferencia.quantidadeRecebida()),
                         Integer.toString(conferencia.diferenca()),
                         campoCsv(conferencia.resultado()),
-                        campoCsv(conferencia.justificativa())));
+                        campoCsv(conferencia.justificativa()),
+                        referenciaCsv));
                 csv.write("\r\n");
             }
         } catch (IOException erro) {
@@ -133,7 +164,7 @@ public class Main {
     private static String lerJustificativa(Scanner entrada) {
         System.out.print("Justificativa da divergência (Enter para registrar A apurar): ");
         String justificativa = entrada.hasNextLine() ? entrada.nextLine().strip() : "";
-        return justificativa.isEmpty() ? "A apurar" : justificativa;
+        return justificativa.isEmpty() ? A_APURAR : justificativa;
     }
 
     private static boolean lerConfirmacao(Scanner entrada, String pergunta) {
@@ -176,21 +207,38 @@ public class Main {
         }
     }
 
-    private record Conferencia(
+    enum Situacao {
+        CORRETO, FALTA, SOBRA
+    }
+
+    record Conferencia(
             String produto, int quantidadeEsperada, int quantidadeRecebida, String justificativa) {
         int diferenca() {
             return quantidadeRecebida - quantidadeEsperada;
         }
 
-        String resultado() {
+        Situacao situacao() {
             int diferenca = diferenca();
             if (diferenca < 0) {
-                return "faltam " + (-diferenca) + " unidades.";
+                return Situacao.FALTA;
             }
             if (diferenca > 0) {
-                return "sobram " + diferenca + " unidades.";
+                return Situacao.SOBRA;
             }
-            return "quantidade correta.";
+            return Situacao.CORRETO;
+        }
+
+        boolean pendenteDeApuracao() {
+            return situacao() != Situacao.CORRETO && A_APURAR.equalsIgnoreCase(justificativa);
+        }
+
+        String resultado() {
+            int diferenca = diferenca();
+            return switch (situacao()) {
+                case FALTA -> diferenca == -1 ? "falta 1 unidade." : "faltam " + (-diferenca) + " unidades.";
+                case SOBRA -> diferenca == 1 ? "sobra 1 unidade." : "sobram " + diferenca + " unidades.";
+                case CORRETO -> "quantidade correta.";
+            };
         }
     }
 }

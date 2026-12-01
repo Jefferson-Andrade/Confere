@@ -19,13 +19,15 @@ Versão executada no IntelliJ IDEA. O programa recebe pelo teclado o nome de um 
 - Aceita somente quantidades inteiras entre 0 e 2147483647.
 - Solicita novamente apenas o campo inválido, sem encerrar com erro.
 - Permite conferir outro produto sem reiniciar o programa, com a opção `s/n`.
-- Exibe ao encerrar um resumo dos itens conferidos na sessão, na ordem em que foram informados.
+- Registra opcionalmente o número da nota fiscal ou do pedido para toda a sessão.
+- Exibe os itens na ordem da conferência e conta os corretos, as faltas, as sobras e as divergências a apurar.
 - Permite exportar o resumo da sessão para um arquivo CSV.
 
 ## Exemplo de execução
 
 ```text
 === CONFERE ===
+Número da nota fiscal ou do pedido (Enter para deixar em branco): NF-123
 Nome do produto: Fertilizante A
 Quantidade esperada: 50
 Quantidade recebida: 48
@@ -39,7 +41,12 @@ Resultado: faltam 2 unidades.
 Deseja conferir outro produto? (s/n): n
 
 === RESUMO DA CONFERÊNCIA ===
+Nota fiscal ou pedido: NF-123
 Total de itens conferidos: 1
+Corretos: 0
+Com falta: 1
+Com sobra: 0
+Divergências a apurar: 0
 Fertilizante A | Esperada: 50 | Recebida: 48 | faltam 2 unidades.
   Justificativa: Entrega parcial do fornecedor.
 Deseja exportar o resumo para CSV? (s/n): n
@@ -58,7 +65,7 @@ int diferenca = quantidadeRecebida - quantidadeEsperada;
 | Igual a zero | Quantidade correta | 50 recebidas − 50 esperadas = 0 |
 | Maior que zero | Sobra de mercadoria | 53 recebidas − 50 esperadas = 3 |
 
-O programa utiliza `if`, `else if` e `else` para escolher a mensagem correspondente ao resultado.
+O programa classifica a diferença como `FALTA`, `SOBRA` ou `CORRETO` e usa essa situação no resumo e na mensagem de cada item.
 
 ## Tecnologias e conceitos
 
@@ -82,7 +89,7 @@ Não há bibliotecas externas. Esta versão não precisa de Docker, Spring Boot 
 3. Confira em **File → Project Structure → Project** se o SDK é o JDK 21.
 4. Abra [`src/Main.java`](src/Main.java).
 5. Clique no triângulo verde ao lado do método `main` e selecione **Run**. Também é possível executar a configuração `Confere`.
-6. Na janela **Run**, digite o nome do produto e pressione Enter. Depois, informe cada quantidade, pressionando Enter após cada uma.
+6. Na janela **Run**, informe o número da nota fiscal ou do pedido, ou pressione Enter para deixar a referência em branco. Em seguida, informe o nome do produto e as quantidades, pressionando Enter após cada campo.
 7. Se houver divergência, digite a justificativa ou pressione Enter para registrar `A apurar`.
 8. Após o resultado, digite `s` para conferir outro produto ou `n` para ver o resumo. Letras maiúsculas e espaços nas extremidades também são aceitos; outras respostas fazem o programa repetir a pergunta.
 
@@ -92,7 +99,7 @@ Não há bibliotecas externas. Esta versão não precisa de Docker, Spring Boot 
 
 Ao confirmar a exportação, o programa exibe o caminho do arquivo `conferencia-*.csv` na pasta de execução. Cada exportação cria um arquivo com nome único.
 
-O CSV inclui uma linha por item, na ordem da conferência, com produto, quantidade esperada, quantidade recebida, diferença, resultado e justificativa. O arquivo usa UTF-8 com BOM e ponto e vírgula. Se o Excel mostrar tudo em uma única coluna, importe o arquivo pela opção **Dados → De Texto/CSV** e selecione **ponto e vírgula** como delimitador.
+O CSV inclui uma linha por item, na ordem da conferência, com produto, quantidade esperada, quantidade recebida, diferença, resultado, justificativa e a referência da nota fiscal ou do pedido. Para manter zeros à esquerda na referência no Excel, importe essa coluna como texto. O arquivo usa UTF-8 com BOM e ponto e vírgula. Se o Excel mostrar tudo em uma única coluna, importe o arquivo pela opção **Dados → De Texto/CSV** e selecione **ponto e vírgula** como delimitador.
 
 ### Experimentar outros resultados
 
@@ -108,13 +115,25 @@ As quantidades devem ser números inteiros entre 0 e 2147483647, inclusive. Zero
 
 Por exemplo, ao digitar `-2` ou `abc` em uma quantidade, aparece a mensagem `Informe um número inteiro entre 0 e 2147483647.`. Digite um valor válido para continuar. A conferência só é calculada depois que todos os campos forem aceitos. Se a entrada terminar antes disso, o programa encerra sem apresentar resultado parcial.
 
-O resumo mostra o total de itens e, para cada um, o nome, as quantidades e o resultado. A justificativa aparece logo abaixo do item com divergência. Produtos com o mesmo nome aparecem separadamente. Se a entrada terminar antes de todas as quantidades serem aceitas, o resumo inclui apenas os itens já concluídos. Se terminar ao solicitar a justificativa, o item é registrado com `A apurar`. A lista é mantida em memória durante a execução.
+O resumo mostra o total de itens, quantos estão corretos, quantos têm falta ou sobra e quantas divergências ficaram com a justificativa `A apurar`. Cada item aparece com nome, quantidades e resultado. A justificativa aparece logo abaixo do item com divergência. Produtos com o mesmo nome aparecem separadamente. Se a entrada terminar antes de todas as quantidades serem aceitas, o resumo inclui apenas os itens já concluídos. Se terminar ao solicitar a justificativa, o item é registrado com `A apurar`. A lista é mantida em memória durante a execução.
+
+## Testes automatizados
+
+Na pasta do projeto, execute com o JDK 21:
+
+```text
+javac -encoding UTF-8 -d out src/Main.java tests/ConferenciaTest.java
+java -cp out ConferenciaTest
+```
+
+Os testes verificam diferença, situação e mensagem para falta, sobra e quantidade correta, incluindo zero, singular e divergências pendentes de apuração.
 
 ## Estrutura principal
 
 | Arquivo | Responsabilidade |
 | --- | --- |
 | `src/Main.java` | Entrada pelo teclado, cálculo, resumo da sessão e exportação em CSV |
+| `tests/ConferenciaTest.java` | Testes automatizados da regra de conferência |
 | `README.md` | Objetivo, funcionamento e instruções de execução |
 | `Confere.iml` e `.idea/` | Configuração do projeto e da execução no IntelliJ |
 | `.gitignore` | Exclusão de arquivos compilados e configurações locais do versionamento |
