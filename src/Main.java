@@ -52,10 +52,11 @@ public class Main {
         } while (lerConfirmacao(entrada, "Deseja conferir outro produto? (s/n): "));
 
         if (!conferencias.isEmpty()) {
-            exibirResumo(referencia, conferencias);
+            Resumo resumo = calcularResumo(conferencias);
+            exibirResumo(referencia, conferencias, resumo);
             if (lerConfirmacao(entrada, "Deseja exportar o resumo para CSV? (s/n): ")) {
                 try {
-                    Path arquivo = exportarCsv(referencia, conferencias);
+                    Path arquivo = exportarCsv(referencia, conferencias, resumo.status());
                     System.out.println("CSV salvo em: " + arquivo);
                 } catch (IOException erro) {
                     System.out.println("Não foi possível salvar o CSV: " + erro.getMessage());
@@ -80,7 +81,7 @@ public class Main {
         }
     }
 
-    private static void exibirResumo(String referencia, List<Conferencia> conferencias) {
+    static Resumo calcularResumo(List<Conferencia> conferencias) {
         int corretos = 0;
         int faltas = 0;
         int sobras = 0;
@@ -97,16 +98,21 @@ public class Main {
             }
         }
 
+        return new Resumo(corretos, faltas, sobras, aApurar);
+    }
+
+    private static void exibirResumo(String referencia, List<Conferencia> conferencias, Resumo resumo) {
         System.out.println();
         System.out.println("=== RESUMO DA CONFERÊNCIA ===");
         if (!referencia.isEmpty()) {
             System.out.println("Nota fiscal ou pedido: " + referencia);
         }
+        System.out.println("Status da conferência: " + resumo.status());
         System.out.println("Total de itens conferidos: " + conferencias.size());
-        System.out.println("Corretos: " + corretos);
-        System.out.println("Com falta: " + faltas);
-        System.out.println("Com sobra: " + sobras);
-        System.out.println("Divergências a apurar: " + aApurar);
+        System.out.println("Corretos: " + resumo.corretos());
+        System.out.println("Com falta: " + resumo.faltas());
+        System.out.println("Com sobra: " + resumo.sobras());
+        System.out.println("Divergências a apurar: " + resumo.aApurar());
         for (Conferencia conferencia : conferencias) {
             System.out.println(conferencia.produto()
                     + " | Esperada: " + conferencia.quantidadeEsperada()
@@ -118,7 +124,7 @@ public class Main {
         }
     }
 
-    private static Path exportarCsv(String referencia, List<Conferencia> conferencias)
+    private static Path exportarCsv(String referencia, List<Conferencia> conferencias, String status)
             throws IOException {
         Path arquivo = Files.createTempFile(Path.of(".").toAbsolutePath().normalize(),
                 "conferencia-", ".csv");
@@ -127,8 +133,9 @@ public class Main {
             // O BOM ajuda o Excel a identificar a codificação UTF-8.
             csv.write('\uFEFF');
             csv.write("Produto;Quantidade esperada;Quantidade recebida;Diferença;Resultado;Justificativa;"
-                    + "Nota fiscal ou pedido\r\n");
+                    + "Nota fiscal ou pedido;Status da conferência\r\n");
             String referenciaCsv = campoCsv(referencia);
+            String statusCsv = campoCsv(status);
             for (Conferencia conferencia : conferencias) {
                 csv.write(String.join(";",
                         campoCsv(conferencia.produto()),
@@ -137,7 +144,8 @@ public class Main {
                         Integer.toString(conferencia.diferenca()),
                         campoCsv(conferencia.resultado()),
                         campoCsv(conferencia.justificativa()),
-                        referenciaCsv));
+                        referenciaCsv,
+                        statusCsv));
                 csv.write("\r\n");
             }
         } catch (IOException erro) {
@@ -204,6 +212,12 @@ public class Main {
                 // Letras, decimais e números fora do limite de int são inválidos.
             }
             System.out.println("Informe um número inteiro entre 0 e 2147483647.");
+        }
+    }
+
+    record Resumo(int corretos, int faltas, int sobras, int aApurar) {
+        String status() {
+            return aApurar > 0 ? "Concluída com pendências" : "Concluída";
         }
     }
 

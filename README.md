@@ -21,6 +21,7 @@ Versão executada no IntelliJ IDEA. O programa recebe pelo teclado o nome de um 
 - Permite conferir outro produto sem reiniciar o programa, com a opção `s/n`.
 - Registra opcionalmente o número da nota fiscal ou do pedido para toda a sessão.
 - Exibe os itens na ordem da conferência e conta os corretos, as faltas, as sobras e as divergências a apurar.
+- Indica se a conferência foi concluída ou concluída com pendências no resumo e no CSV.
 - Permite exportar o resumo da sessão para um arquivo CSV.
 
 ## Exemplo de execução
@@ -42,6 +43,7 @@ Deseja conferir outro produto? (s/n): n
 
 === RESUMO DA CONFERÊNCIA ===
 Nota fiscal ou pedido: NF-123
+Status da conferência: Concluída
 Total de itens conferidos: 1
 Corretos: 0
 Com falta: 1
@@ -99,7 +101,7 @@ Não há bibliotecas externas. Esta versão não precisa de Docker, Spring Boot 
 
 Ao confirmar a exportação, o programa exibe o caminho do arquivo `conferencia-*.csv` na pasta de execução. Cada exportação cria um arquivo com nome único.
 
-O CSV inclui uma linha por item, na ordem da conferência, com produto, quantidade esperada, quantidade recebida, diferença, resultado, justificativa e a referência da nota fiscal ou do pedido. Para manter zeros à esquerda na referência no Excel, importe essa coluna como texto. O arquivo usa UTF-8 com BOM e ponto e vírgula. Se o Excel mostrar tudo em uma única coluna, importe o arquivo pela opção **Dados → De Texto/CSV** e selecione **ponto e vírgula** como delimitador.
+O CSV inclui uma linha por item, na ordem da conferência, com produto, quantidade esperada, quantidade recebida, diferença, resultado, justificativa, referência da nota fiscal ou do pedido e status da conferência. O status é o mesmo em todas as linhas da sessão. Para manter zeros à esquerda na referência no Excel, importe essa coluna como texto. O arquivo usa UTF-8 com BOM e ponto e vírgula. Se o Excel mostrar tudo em uma única coluna, importe o arquivo pela opção **Dados → De Texto/CSV** e selecione **ponto e vírgula** como delimitador.
 
 ### Experimentar outros resultados
 
@@ -115,6 +117,8 @@ As quantidades devem ser números inteiros entre 0 e 2147483647, inclusive. Zero
 
 Por exemplo, ao digitar `-2` ou `abc` em uma quantidade, aparece a mensagem `Informe um número inteiro entre 0 e 2147483647.`. Digite um valor válido para continuar. A conferência só é calculada depois que todos os campos forem aceitos. Se a entrada terminar antes disso, o programa encerra sem apresentar resultado parcial.
 
+O status é **Concluída com pendências** quando pelo menos um item fica `A apurar`. Quando todos os itens estão corretos ou as divergências estão justificadas, o status é **Concluída**.
+
 O resumo mostra o total de itens, quantos estão corretos, quantos têm falta ou sobra e quantas divergências ficaram com a justificativa `A apurar`. Cada item aparece com nome, quantidades e resultado. A justificativa aparece logo abaixo do item com divergência. Produtos com o mesmo nome aparecem separadamente. Se a entrada terminar antes de todas as quantidades serem aceitas, o resumo inclui apenas os itens já concluídos. Se terminar ao solicitar a justificativa, o item é registrado com `A apurar`. A lista é mantida em memória durante a execução.
 
 ## Testes automatizados
@@ -126,7 +130,7 @@ javac -encoding UTF-8 -d out src/Main.java tests/ConferenciaTest.java
 java -cp out ConferenciaTest
 ```
 
-Os testes verificam diferença, situação e mensagem para falta, sobra e quantidade correta, incluindo zero, singular e divergências pendentes de apuração.
+Os testes verificam diferença, situação e mensagem para falta, sobra e quantidade correta, incluindo zero, singular e divergências pendentes de apuração. Também verificam os contadores e o status da sessão com e sem pendências.
 
 ## Estrutura principal
 
