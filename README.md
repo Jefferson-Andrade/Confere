@@ -20,6 +20,7 @@ Versão executada no IntelliJ IDEA. O programa recebe pelo teclado o nome de um 
 - Solicita novamente apenas o campo inválido, sem encerrar com erro.
 - Permite conferir outro produto sem reiniciar o programa, com a opção `s/n`.
 - Exibe ao encerrar um resumo dos itens conferidos na sessão, na ordem em que foram informados.
+- Permite exportar o resumo da sessão para um arquivo CSV.
 
 ## Exemplo de execução
 
@@ -41,6 +42,7 @@ Deseja conferir outro produto? (s/n): n
 Total de itens conferidos: 1
 Fertilizante A | Esperada: 50 | Recebida: 48 | faltam 2 unidades.
   Justificativa: Entrega parcial do fornecedor.
+Deseja exportar o resumo para CSV? (s/n): n
 Programa encerrado.
 ```
 
@@ -65,7 +67,7 @@ O programa utiliza `if`, `else if` e `else` para escolher a mensagem corresponde
 - Git para versionamento.
 - Variáveis `String` e `int`, subtração, comparações e condições.
 - Entrada pelo teclado com `Scanner` e saída no console.
-- Repetição com `while` e `do/while`, métodos `lerQuantidade` e `desejaContinuar` e conversão com `Integer.parseInt`.
+- Repetição com `while` e `do/while`, métodos `lerQuantidade` e `lerConfirmacao` e conversão com `Integer.parseInt`.
 - Tratamento de entrada inválida com `try/catch` e `NumberFormatException`.
 - `ArrayList` para guardar os itens da sessão e um `record` para reunir o nome, as quantidades e a justificativa de cada item.
 
@@ -82,7 +84,15 @@ Não há bibliotecas externas. Esta versão não precisa de Docker, Spring Boot 
 5. Clique no triângulo verde ao lado do método `main` e selecione **Run**. Também é possível executar a configuração `Confere`.
 6. Na janela **Run**, digite o nome do produto e pressione Enter. Depois, informe cada quantidade, pressionando Enter após cada uma.
 7. Se houver divergência, digite a justificativa ou pressione Enter para registrar `A apurar`.
-8. Após o resultado, digite `s` para conferir outro produto ou `n` para ver o resumo e sair. Letras maiúsculas e espaços nas extremidades também são aceitos; outras respostas fazem o programa repetir a pergunta.
+8. Após o resultado, digite `s` para conferir outro produto ou `n` para ver o resumo. Letras maiúsculas e espaços nas extremidades também são aceitos; outras respostas fazem o programa repetir a pergunta.
+
+9. No resumo, digite `s` para salvar o CSV ou `n` para encerrar.
+
+### Exportar o resumo para o Excel
+
+Ao confirmar a exportação, o programa exibe o caminho do arquivo `conferencia-*.csv` na pasta de execução. Cada exportação cria um arquivo com nome único.
+
+O CSV inclui uma linha por item, na ordem da conferência, com produto, quantidade esperada, quantidade recebida, diferença, resultado e justificativa. O arquivo usa UTF-8 com BOM e ponto e vírgula. Se o Excel mostrar tudo em uma única coluna, importe o arquivo pela opção **Dados → De Texto/CSV** e selecione **ponto e vírgula** como delimitador.
 
 ### Experimentar outros resultados
 
@@ -104,7 +114,7 @@ O resumo mostra o total de itens e, para cada um, o nome, as quantidades e o res
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| `src/Main.java` | Entrada pelo teclado, cálculo e exibição dos resultados e do resumo |
+| `src/Main.java` | Entrada pelo teclado, cálculo, resumo da sessão e exportação em CSV |
 | `README.md` | Objetivo, funcionamento e instruções de execução |
 | `Confere.iml` e `.idea/` | Configuração do projeto e da execução no IntelliJ |
 | `.gitignore` | Exclusão de arquivos compilados e configurações locais do versionamento |
@@ -118,6 +128,7 @@ Evoluções planejadas, a serem desenvolvidas conforme o aprendizado:
 - [x] Permitir realizar uma nova conferência sem reiniciar o programa.
 - [x] Conferir vários itens na mesma sessão e exibir um resumo ao encerrar.
 - [x] Registrar justificativas para divergências.
+- [x] Exportar o resumo da sessão para CSV.
 - [ ] Controlar o encerramento da conferência.
 - [ ] Estudar o armazenamento do histórico de conferências.
 

@@ -1,3 +1,8 @@
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -40,10 +45,18 @@ public class Main {
             System.out.println("Diferença: " + conferencia.diferenca());
             System.out.println("Resultado: " + conferencia.resultado());
 
-        } while (desejaContinuar(entrada));
+        } while (lerConfirmacao(entrada, "Deseja conferir outro produto? (s/n): "));
 
         if (!conferencias.isEmpty()) {
             exibirResumo(conferencias);
+            if (lerConfirmacao(entrada, "Deseja exportar o resumo para CSV? (s/n): ")) {
+                try {
+                    Path arquivo = exportarCsv(conferencias);
+                    System.out.println("CSV salvo em: " + arquivo);
+                } catch (IOException erro) {
+                    System.out.println("Não foi possível salvar o CSV: " + erro.getMessage());
+                }
+            }
             System.out.println("Programa encerrado.");
         }
         entrada.close();
@@ -78,15 +91,54 @@ public class Main {
         }
     }
 
+    private static Path exportarCsv(List<Conferencia> conferencias) throws IOException {
+        Path arquivo = Files.createTempFile(Path.of(".").toAbsolutePath().normalize(),
+                "conferencia-", ".csv");
+
+        try (BufferedWriter csv = Files.newBufferedWriter(arquivo, StandardCharsets.UTF_8)) {
+            // O BOM ajuda o Excel a identificar a codificação UTF-8.
+            csv.write('\uFEFF');
+            csv.write("Produto;Quantidade esperada;Quantidade recebida;Diferença;Resultado;Justificativa\r\n");
+            for (Conferencia conferencia : conferencias) {
+                csv.write(String.join(";",
+                        campoCsv(conferencia.produto()),
+                        Integer.toString(conferencia.quantidadeEsperada()),
+                        Integer.toString(conferencia.quantidadeRecebida()),
+                        Integer.toString(conferencia.diferenca()),
+                        campoCsv(conferencia.resultado()),
+                        campoCsv(conferencia.justificativa())));
+                csv.write("\r\n");
+            }
+        } catch (IOException erro) {
+            try {
+                Files.deleteIfExists(arquivo);
+            } catch (IOException falhaNaLimpeza) {
+                erro.addSuppressed(falhaNaLimpeza);
+            }
+            throw erro;
+        }
+
+        return arquivo;
+    }
+
+    private static String campoCsv(String texto) {
+        // Mantém texto digitado como texto ao abrir a planilha.
+        String inicio = texto.stripLeading();
+        if (!inicio.isEmpty() && "=+-@".indexOf(inicio.charAt(0)) >= 0) {
+            texto = "'" + texto;
+        }
+        return "\"" + texto.replace("\"", "\"\"") + "\"";
+    }
+
     private static String lerJustificativa(Scanner entrada) {
         System.out.print("Justificativa da divergência (Enter para registrar A apurar): ");
         String justificativa = entrada.hasNextLine() ? entrada.nextLine().strip() : "";
         return justificativa.isEmpty() ? "A apurar" : justificativa;
     }
 
-    private static boolean desejaContinuar(Scanner entrada) {
+    private static boolean lerConfirmacao(Scanner entrada, String pergunta) {
         while (true) {
-            System.out.print("Deseja conferir outro produto? (s/n): ");
+            System.out.print(pergunta);
             if (!entrada.hasNextLine()) {
                 return false;
             }
