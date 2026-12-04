@@ -39,7 +39,7 @@ Quantidade esperada: 50
 Quantidade recebida: 48
 Diferença: -2
 Resultado: faltam 2 unidades.
-Deseja conferir outro produto? (s/n): n
+Outro produto (s), revisar item (r) ou encerrar (n)? n
 
 === RESUMO DA CONFERÊNCIA ===
 Nota fiscal ou pedido: NF-123
@@ -51,6 +51,8 @@ Com sobra: 0
 Divergências a apurar: 0
 Fertilizante A | Esperada: 50 | Recebida: 48 | faltam 2 unidades.
   Justificativa: Entrega parcial do fornecedor.
+Total de unidades esperadas: 50
+Total de unidades recebidas: 48
 Conferência salva no histórico: .../historico/conferencia-....csv
 Deseja exportar o resumo para CSV? (s/n): n
 Programa encerrado.
@@ -102,7 +104,7 @@ java src/Main.java
 5. Clique no triângulo verde ao lado do método `main` e selecione **Run**. Também é possível executar a configuração `Confere`.
 6. Na janela **Run**, informe o número da nota fiscal ou do pedido, ou pressione Enter para deixar a referência em branco. Em seguida, informe o nome do produto e as quantidades, pressionando Enter após cada campo.
 7. Se houver divergência, digite a justificativa ou pressione Enter para registrar `A apurar`.
-8. Após o resultado, digite `s` para conferir outro produto ou `n` para ver o resumo. Letras maiúsculas e espaços nas extremidades também são aceitos; outras respostas fazem o programa repetir a pergunta.
+8. Após o resultado, digite `s` para conferir outro produto, `r` para revisar um item ou `n` para encerrar e ver o resumo. Letras maiúsculas e espaços nas extremidades também são aceitos; outras respostas fazem o programa repetir a pergunta.
 9. Ao responder `n` à pergunta sobre outro produto, o programa encerra a conferência e salva o CSV em `historico/`. No resumo, digite `s` para gerar também uma cópia na pasta de execução ou `n` para sair.
 
 ### Exportar o resumo para o Excel
@@ -110,6 +112,14 @@ java src/Main.java
 Ao confirmar a exportação, o programa exibe o caminho do arquivo `conferencia-*.csv` na pasta de execução. Cada exportação cria um arquivo com nome único.
 
 O CSV inclui uma linha por item, na ordem da conferência, com produto, quantidade esperada, quantidade recebida, diferença, resultado, justificativa, referência da nota fiscal ou do pedido e status da conferência. O status é o mesmo em todas as linhas da sessão. Para manter zeros à esquerda na referência no Excel, importe essa coluna como texto. O arquivo usa UTF-8 com BOM e ponto e vírgula. Se o Excel mostrar tudo em uma única coluna, importe o arquivo pela opção **Dados → De Texto/CSV** e selecione **ponto e vírgula** como delimitador.
+
+### Revisar uma contagem
+
+Após registrar um produto, digite `r`. A lista numera os itens na ordem de entrada, inclusive quando dois produtos têm o mesmo nome. Selecione o número do item e informe a quantidade recebida após a recontagem. Digite `0` na seleção para voltar.
+
+Por exemplo, se eram esperadas 12 caixas e você digitou 10, escolha o item e informe 12. Ele passa a constar como correto. O resumo e os dois CSVs usam a contagem revisada. Se a quantidade mudar e ainda houver divergência, digite uma nova justificativa ou pressione Enter para registrar `A apurar`. Se apenas a justificativa precisar de revisão, repita a quantidade e digite o novo motivo.
+
+O resumo apresenta o total de unidades esperadas e recebidas. As contagens de itens com falta e com sobra continuam separadas, mesmo quando os totais de unidades coincidem.
 
 ### Consultar o histórico
 

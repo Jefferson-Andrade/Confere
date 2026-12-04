@@ -57,3 +57,37 @@ jobs:
           java -cp "$RUNNER_TEMP/classes" Main --historico > saida.txt
           printf '%s\n' '=== HISTÓRICO DE CONFERÊNCIAS ===' "$PWD/historico/conferencia-2026-02-01.csv" "$PWD/historico/conferencia-2026-01-01.csv" > esperado.txt
           diff -u esperado.txt saida.txt
+      - name: Confere o item selecionado e os totais após recontagem
+        shell: bash
+        run: |
+          cd "$(mktemp -d)"
+          executar() { java -cp "$RUNNER_TEMP/classes" Main; }
+          printf 'NF-9\nCaixa\n2147483647\n2147483647\ns\nCaixa\n3\n1\n\nr\n7\n2\n3\nn\ns\n' | executar > saida.txt
+          grep -F 'Total de itens conferidos: 2' saida.txt
+          grep -F 'Total de unidades esperadas: 2147483650' saida.txt
+          grep -F 'Total de unidades recebidas: 2147483650' saida.txt
+          grep -F 'Corretos: 2' saida.txt
+          grep -F '"Caixa";3;3;0;"quantidade correta.";"";"NF-9";"Concluída"' historico/*.csv
+          cmp historico/*.csv conferencia-*.csv
+
+      - name: Confere a justificativa ao alterar ou manter a contagem
+        shell: bash
+        run: |
+          cd "$(mktemp -d)"
+          executar() { java -cp "$RUNNER_TEMP/classes" Main; }
+          printf '\nLote\n3\n2\nEntrega parcial\nr\n1\n2\n\nn\nn\n' | executar > primeira.txt
+          grep -F 'Justificativa: Entrega parcial' primeira.txt
+          printf '\nLote\n3\n2\nEntrega parcial\nr\n1\n4\n\nn\nn\n' | executar > segunda.txt
+          grep -F 'Status da conferência: Concluída com pendências' segunda.txt
+          grep -F '"Lote";3;4;1;"sobra 1 unidade.";"A apurar"' historico/*.csv
+
+      - name: Preserva o item ao cancelar ou interromper a revisão
+        shell: bash
+        run: |
+          cd "$(mktemp -d)"
+          executar() { java -cp "$RUNNER_TEMP/classes" Main; }
+          printf '\nLote\n3\n2\nEntrega parcial\nr\n0\nr\n1\n4\n' | executar > saida.txt
+          grep -F 'Status da conferência: Interrompida' saida.txt
+          grep -F 'Lote | Esperada: 3 | Recebida: 2' saida.txt
+          grep -F 'Justificativa: Entrega parcial' saida.txt
+          test ! -e historico

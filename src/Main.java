@@ -60,7 +60,14 @@ public class Main {
             System.out.println("Diferença: " + conferencia.diferenca());
             System.out.println("Resultado: " + conferencia.resultado());
 
-            String resposta = lerOpcao(entrada, "Deseja conferir outro produto? (s/n): ");
+            String resposta;
+            do {
+                resposta = lerOpcao(entrada,
+                        "Outro produto (s), revisar item (r) ou encerrar (n)? ", "srn");
+                if (resposta.equals("r")) {
+                    revisarItem(entrada, conferencias);
+                }
+            } while (resposta.equals("r"));
             if (!resposta.equals("s")) {
                 encerrada = resposta.equals("n");
                 break;
@@ -80,7 +87,7 @@ public class Main {
                     System.out.println("Falha ao salvar no histórico: " + erro.getMessage());
                 }
             }
-            if (encerrada && lerOpcao(entrada, "Deseja exportar o resumo para CSV? (s/n): ").equals("s")) {
+            if (encerrada && lerOpcao(entrada, "Deseja exportar o resumo para CSV? (s/n): ", "sn").equals("s")) {
                 try {
                     Path arquivo = exportarCsv(Path.of("."), referencia, conferencias, status);
                     System.out.println("CSV salvo em: " + arquivo);
@@ -91,6 +98,46 @@ public class Main {
             System.out.println("Programa encerrado.");
         }
         entrada.close();
+    }
+
+    private static void revisarItem(Scanner entrada, List<Conferencia> conferencias) {
+        for (int i = 0; i < conferencias.size(); i++) {
+            Conferencia item = conferencias.get(i);
+            System.out.printf("%d. %s | Esperada: %d | Recebida: %d%n",
+                    i + 1, item.produto(), item.quantidadeEsperada(), item.quantidadeRecebida());
+        }
+        int numero = lerQuantidade(entrada, "Número do item para revisar (0 para voltar): ");
+        while (numero > conferencias.size()) {
+            System.out.println("Escolha um dos itens da lista.");
+            numero = lerQuantidade(entrada, "Número do item (0 para voltar): ");
+        }
+        if (numero <= 0) {
+            return;
+        }
+
+        Conferencia anterior = conferencias.get(numero - 1);
+        int recebida = lerQuantidade(entrada, "Quantidade recebida após a recontagem: ");
+        if (recebida < 0) {
+            return;
+        }
+        String justificativa = "";
+        if (recebida != anterior.quantidadeEsperada()) {
+            boolean mesmaQuantidade = recebida == anterior.quantidadeRecebida();
+            System.out.print(mesmaQuantidade
+                    ? "Justificativa (Enter para manter a anterior): "
+                    : "Justificativa da nova divergência (Enter para registrar A apurar): ");
+            if (!entrada.hasNextLine()) {
+                return;
+            }
+            justificativa = entrada.nextLine().strip();
+            if (justificativa.isEmpty()) {
+                justificativa = mesmaQuantidade ? anterior.justificativa() : A_APURAR;
+            }
+        }
+        Conferencia revisado = new Conferencia(anterior.produto(), anterior.quantidadeEsperada(),
+                recebida, justificativa);
+        conferencias.set(numero - 1, revisado);
+        System.out.println("Item revisado: " + revisado.produto() + " | " + revisado.resultado());
     }
 
     private static String lerProduto(Scanner entrada) {
@@ -139,7 +186,11 @@ public class Main {
         System.out.println("Com falta: " + resumo.faltas());
         System.out.println("Com sobra: " + resumo.sobras());
         System.out.println("Divergências a apurar: " + resumo.aApurar());
+        long unidadesEsperadas = 0;
+        long unidadesRecebidas = 0;
         for (Conferencia conferencia : conferencias) {
+            unidadesEsperadas += conferencia.quantidadeEsperada();
+            unidadesRecebidas += conferencia.quantidadeRecebida();
             System.out.println(conferencia.produto()
                     + " | Esperada: " + conferencia.quantidadeEsperada()
                     + " | Recebida: " + conferencia.quantidadeRecebida()
@@ -148,6 +199,8 @@ public class Main {
                 System.out.println("  Justificativa: " + conferencia.justificativa());
             }
         }
+        System.out.println("Total de unidades esperadas: " + unidadesEsperadas);
+        System.out.println("Total de unidades recebidas: " + unidadesRecebidas);
     }
 
     private static Path exportarCsv(Path pasta, String referencia, List<Conferencia> conferencias, String status)
@@ -228,22 +281,18 @@ public class Main {
         return justificativa.isEmpty() ? A_APURAR : justificativa;
     }
 
-    private static String lerOpcao(Scanner entrada, String pergunta) {
+    private static String lerOpcao(Scanner entrada, String pergunta, String opcoes) {
         while (true) {
             System.out.print(pergunta);
             if (!entrada.hasNextLine()) {
                 return "";
             }
 
-            String resposta = entrada.nextLine().trim();
-            if (resposta.equalsIgnoreCase("s")) {
-                System.out.println();
-                return "s";
+            String resposta = entrada.nextLine().strip().toLowerCase(java.util.Locale.ROOT);
+            if (resposta.length() == 1 && opcoes.contains(resposta)) {
+                return resposta;
             }
-            if (resposta.equalsIgnoreCase("n")) {
-                return "n";
-            }
-            System.out.println("Opção inválida. Digite s para continuar ou n para sair.");
+            System.out.println("Opção inválida. Escolha uma das letras indicadas.");
         }
     }
 
