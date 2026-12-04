@@ -51,6 +51,7 @@ Com sobra: 0
 Divergências a apurar: 0
 Fertilizante A | Esperada: 50 | Recebida: 48 | faltam 2 unidades.
   Justificativa: Entrega parcial do fornecedor.
+Conferência salva no histórico: .../historico/conferencia-....csv
 Deseja exportar o resumo para CSV? (s/n): n
 Programa encerrado.
 ```
@@ -76,11 +77,19 @@ O programa classifica a diferença como `FALTA`, `SOBRA` ou `CORRETO` e usa essa
 - Git para versionamento.
 - Variáveis `String` e `int`, subtração, comparações e condições.
 - Entrada pelo teclado com `Scanner` e saída no console.
-- Repetição com `while` e `do/while`, métodos `lerQuantidade` e `lerConfirmacao` e conversão com `Integer.parseInt`.
+- Repetição com `while` e `do/while`, métodos `lerQuantidade` e `lerOpcao` e conversão com `Integer.parseInt`.
 - Tratamento de entrada inválida com `try/catch` e `NumberFormatException`.
 - `ArrayList` para guardar os itens da sessão e um `record` para reunir o nome, as quantidades e a justificativa de cada item.
 
 Não há bibliotecas externas. Esta versão não precisa de Docker, Spring Boot ou banco de dados.
+
+## Como executar no terminal
+
+Abra um terminal na pasta do projeto e inicie uma sessão com o JDK 21:
+
+```sh
+java src/Main.java
+```
 
 ## Como executar no IntelliJ IDEA
 
@@ -94,14 +103,25 @@ Não há bibliotecas externas. Esta versão não precisa de Docker, Spring Boot 
 6. Na janela **Run**, informe o número da nota fiscal ou do pedido, ou pressione Enter para deixar a referência em branco. Em seguida, informe o nome do produto e as quantidades, pressionando Enter após cada campo.
 7. Se houver divergência, digite a justificativa ou pressione Enter para registrar `A apurar`.
 8. Após o resultado, digite `s` para conferir outro produto ou `n` para ver o resumo. Letras maiúsculas e espaços nas extremidades também são aceitos; outras respostas fazem o programa repetir a pergunta.
-
-9. No resumo, digite `s` para salvar o CSV ou `n` para encerrar.
+9. Ao responder `n` à pergunta sobre outro produto, o programa encerra a conferência e salva o CSV em `historico/`. No resumo, digite `s` para gerar também uma cópia na pasta de execução ou `n` para sair.
 
 ### Exportar o resumo para o Excel
 
 Ao confirmar a exportação, o programa exibe o caminho do arquivo `conferencia-*.csv` na pasta de execução. Cada exportação cria um arquivo com nome único.
 
 O CSV inclui uma linha por item, na ordem da conferência, com produto, quantidade esperada, quantidade recebida, diferença, resultado, justificativa, referência da nota fiscal ou do pedido e status da conferência. O status é o mesmo em todas as linhas da sessão. Para manter zeros à esquerda na referência no Excel, importe essa coluna como texto. O arquivo usa UTF-8 com BOM e ponto e vírgula. Se o Excel mostrar tudo em uma única coluna, importe o arquivo pela opção **Dados → De Texto/CSV** e selecione **ponto e vírgula** como delimitador.
+
+### Consultar o histórico
+
+Na pasta do projeto, execute com o JDK 21:
+
+```text
+java src/Main.java --historico
+```
+
+O console lista os caminhos dos relatórios mais recentes primeiro. Abra o CSV desejado no Excel para consultar os itens, a nota ou pedido, as justificativas e o status. Use a mesma pasta de execução nas consultas. Os CSVs exportados por versões anteriores continuam disponíveis na pasta onde foram salvos.
+
+Uma sessão encerrada com `n` é arquivada mesmo quando há pendências. Se a entrada for interrompida, o console apresenta os itens completos com o status **Interrompida**, sem arquivar a sessão. Se a gravação do histórico falhar, o console informa o erro e ainda oferece a cópia na pasta de execução.
 
 ### Experimentar outros resultados
 
@@ -115,7 +135,7 @@ Digite `s` após cada resultado e informe um novo produto e suas quantidades par
 
 As quantidades devem ser números inteiros entre 0 e 2147483647, inclusive. Zero é permitido. Números negativos, letras, decimais, campos vazios e números acima desse limite são recusados; o programa pede novamente o mesmo campo. O nome do produto também não pode ficar vazio. Espaços no início e no fim dos campos são removidos.
 
-Por exemplo, ao digitar `-2` ou `abc` em uma quantidade, aparece a mensagem `Informe um número inteiro entre 0 e 2147483647.`. Digite um valor válido para continuar. A conferência só é calculada depois que todos os campos forem aceitos. Se a entrada terminar antes disso, o programa encerra sem apresentar resultado parcial.
+Por exemplo, ao digitar `-2` ou `abc` em uma quantidade, aparece a mensagem `Informe um número inteiro entre 0 e 2147483647.`. Digite um valor válido para continuar. A conferência só é calculada depois que todos os campos forem aceitos. Se a entrada terminar durante a digitação das quantidades, o item em andamento fica fora do resumo. Se já houver itens completos, o programa os exibe com o status `Interrompida`.
 
 O status é **Concluída com pendências** quando pelo menos um item fica `A apurar`. Quando todos os itens estão corretos ou as divergências estão justificadas, o status é **Concluída**.
 
@@ -142,9 +162,7 @@ Os testes verificam diferença, situação e mensagem para falta, sobra e quanti
 | `Confere.iml` e `.idea/` | Configuração do projeto e da execução no IntelliJ |
 | `.gitignore` | Exclusão de arquivos compilados e configurações locais do versionamento |
 
-## Próximas etapas
-
-Evoluções planejadas, a serem desenvolvidas conforme o aprendizado:
+## Etapas concluídas
 
 - [x] Receber o nome do produto e as quantidades pelo teclado com `Scanner`.
 - [x] Validar os dados informados.
@@ -152,8 +170,8 @@ Evoluções planejadas, a serem desenvolvidas conforme o aprendizado:
 - [x] Conferir vários itens na mesma sessão e exibir um resumo ao encerrar.
 - [x] Registrar justificativas para divergências.
 - [x] Exportar o resumo da sessão para CSV.
-- [ ] Controlar o encerramento da conferência.
-- [ ] Estudar o armazenamento do histórico de conferências.
+- [x] Controlar o encerramento da conferência.
+- [x] Arquivar as conferências encerradas e consultar o histórico pelo terminal.
 
 ## Autor e aprendizado
 

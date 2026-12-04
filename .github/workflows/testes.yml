@@ -1,0 +1,59 @@
+name: Testar Confere
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  conferencia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compilar e testar as regras de conferência
+        run: |
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/classes" src/Main.java tests/ConferenciaTest.java
+          java -cp "$RUNNER_TEMP/classes" ConferenciaTest
+      - name: Conferir encerramento, exportação e consulta em nova execução
+        shell: bash
+        run: |
+          cd "$(mktemp -d)"
+          executar() { java -cp "$RUNNER_TEMP/classes" Main "$@"; }
+          executar --historico | grep -F 'Nenhuma conferência arquivada.'
+          printf '001\nCaixa; azul\n3\n2\n\nn\ns\n' | executar > sessao.txt
+          grep -F 'Concluída com pendências' sessao.txt
+          cmp historico/*.csv conferencia-*.csv
+          grep -F '"Caixa; azul";3;2;-1;"falta 1 unidade.";"A apurar";"001";"Concluída com pendências"' historico/*.csv
+          executar --historico | grep -F "$(realpath historico/*.csv)"
+          printf '\nOutro\n1\n1\n' | executar | grep -F 'Status da conferência: Interrompida'
+          test "$(ls historico/*.csv | wc -l)" -eq 1
+          printf '\nOutro\n1\n1\nn\nn\n' | executar | grep -F 'Status da conferência: Concluída'
+          test "$(ls historico/*.csv | wc -l)" -eq 2
+          test "$(ls conferencia-*.csv | wc -l)" -eq 1
+      - name: Recuperar relatório após falha ao arquivar
+        shell: bash
+        run: |
+          cd "$(mktemp -d)"
+          touch historico
+          printf 'NF-7\nCaixa\n2\n2\nn\ns\n' | java -cp "$RUNNER_TEMP/classes" Main > saida.txt
+          grep -F 'Falha ao salvar no histórico' saida.txt
+          grep -F '"NF-7";"Concluída"' conferencia-*.csv
+      - name: Preservar apenas os itens completos no resumo interrompido
+        shell: bash
+        run: |
+          cd "$(mktemp -d)"
+          printf '\nCaixa A\n4\n4\ns\nCaixa B\n2\n' | java -cp "$RUNNER_TEMP/classes" Main > saida.txt
+          grep -F 'Status da conferência: Interrompida' saida.txt
+          grep -F 'Total de itens conferidos: 1' saida.txt
+          grep -F 'Caixa A | Esperada: 4 | Recebida: 4' saida.txt
+          test ! -e historico
+      - name: Listar somente relatórios em ordem decrescente
+        shell: bash
+        run: |
+          cd "$(mktemp -d)"
+          mkdir -p historico/conferencia-pasta.csv
+          touch historico/{conferencia-2026-01-01.csv,conferencia-2026-02-01.csv,confere-123.tmp,outro.csv}
+          java -cp "$RUNNER_TEMP/classes" Main --historico > saida.txt
+          printf '%s\n' '=== HISTÓRICO DE CONFERÊNCIAS ===' "$PWD/historico/conferencia-2026-02-01.csv" "$PWD/historico/conferencia-2026-01-01.csv" > esperado.txt
+          diff -u esperado.txt saida.txt
