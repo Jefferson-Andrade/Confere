@@ -69,3 +69,14 @@ jobs:
           grep -F 'Corretos: 2' saida.txt
           grep -F '"Caixa";3;3;0;"quantidade correta.";"";"NF-9";"Concluída"' historico/*.csv
           cmp historico/*.csv conferencia-*.csv
+
+      - name: Confere a justificativa ao alterar ou manter a contagem
+        shell: bash
+        run: |
+          cd "$(mktemp -d)"
+          executar() { java -cp "$RUNNER_TEMP/classes" Main; }
+          printf '\nLote\n3\n2\nEntrega parcial\nr\n1\n2\n\nn\nn\n' | executar > primeira.txt
+          grep -F 'Justificativa: Entrega parcial' primeira.txt
+          printf '\nLote\n3\n2\nEntrega parcial\nr\n1\n4\n\nn\nn\n' | executar > segunda.txt
+          grep -F 'Status da conferência: Concluída com pendências' segunda.txt
+          grep -F '"Lote";3;4;1;"sobra 1 unidade.";"A apurar"' historico/*.csv
