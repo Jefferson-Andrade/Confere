@@ -186,7 +186,11 @@ public class Main {
         System.out.println("Com falta: " + resumo.faltas());
         System.out.println("Com sobra: " + resumo.sobras());
         System.out.println("Divergências a apurar: " + resumo.aApurar());
+        long unidadesEsperadas = 0;
+        long unidadesRecebidas = 0;
         for (Conferencia conferencia : conferencias) {
+            unidadesEsperadas += conferencia.quantidadeEsperada();
+            unidadesRecebidas += conferencia.quantidadeRecebida();
             System.out.println(conferencia.produto()
                     + " | Esperada: " + conferencia.quantidadeEsperada()
                     + " | Recebida: " + conferencia.quantidadeRecebida()
@@ -195,6 +199,8 @@ public class Main {
                 System.out.println("  Justificativa: " + conferencia.justificativa());
             }
         }
+        System.out.println("Total de unidades esperadas: " + unidadesEsperadas);
+        System.out.println("Total de unidades recebidas: " + unidadesRecebidas);
     }
 
     private static Path exportarCsv(Path pasta, String referencia, List<Conferencia> conferencias, String status)
