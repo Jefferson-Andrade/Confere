@@ -83,6 +83,14 @@ O programa classifica a diferença como `FALTA`, `SOBRA` ou `CORRETO` e usa essa
 
 Não há bibliotecas externas. Esta versão não precisa de Docker, Spring Boot ou banco de dados.
 
+## Como executar no terminal
+
+Abra um terminal na pasta do projeto e inicie uma sessão com o JDK 21:
+
+```sh
+java src/Main.java
+```
+
 ## Como executar no IntelliJ IDEA
 
 **Requisito:** JDK 21 instalado.
