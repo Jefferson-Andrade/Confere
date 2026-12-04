@@ -135,7 +135,7 @@ Digite `s` após cada resultado e informe um novo produto e suas quantidades par
 
 As quantidades devem ser números inteiros entre 0 e 2147483647, inclusive. Zero é permitido. Números negativos, letras, decimais, campos vazios e números acima desse limite são recusados; o programa pede novamente o mesmo campo. O nome do produto também não pode ficar vazio. Espaços no início e no fim dos campos são removidos.
 
-Por exemplo, ao digitar `-2` ou `abc` em uma quantidade, aparece a mensagem `Informe um número inteiro entre 0 e 2147483647.`. Digite um valor válido para continuar. A conferência só é calculada depois que todos os campos forem aceitos. Se a entrada terminar antes disso, o programa encerra sem apresentar resultado parcial.
+Por exemplo, ao digitar `-2` ou `abc` em uma quantidade, aparece a mensagem `Informe um número inteiro entre 0 e 2147483647.`. Digite um valor válido para continuar. A conferência só é calculada depois que todos os campos forem aceitos. Se a entrada terminar durante a digitação das quantidades, o item em andamento fica fora do resumo. Se já houver itens completos, o programa os exibe com o status `Interrompida`.
 
 O status é **Concluída com pendências** quando pelo menos um item fica `A apurar`. Quando todos os itens estão corretos ou as divergências estão justificadas, o status é **Concluída**.
 
