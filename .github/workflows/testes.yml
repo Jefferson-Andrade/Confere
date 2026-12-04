@@ -48,3 +48,12 @@ jobs:
           grep -F 'Total de itens conferidos: 1' saida.txt
           grep -F 'Caixa A | Esperada: 4 | Recebida: 4' saida.txt
           test ! -e historico
+      - name: Listar somente relatórios em ordem decrescente
+        shell: bash
+        run: |
+          cd "$(mktemp -d)"
+          mkdir -p historico/conferencia-pasta.csv
+          touch historico/{conferencia-2026-01-01.csv,conferencia-2026-02-01.csv,confere-123.tmp,outro.csv}
+          java -cp "$RUNNER_TEMP/classes" Main --historico > saida.txt
+          printf '%s\n' '=== HISTÓRICO DE CONFERÊNCIAS ===' "$PWD/historico/conferencia-2026-02-01.csv" "$PWD/historico/conferencia-2026-01-01.csv" > esperado.txt
+          diff -u esperado.txt saida.txt
