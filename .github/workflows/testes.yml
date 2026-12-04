@@ -80,3 +80,14 @@ jobs:
           printf '\nLote\n3\n2\nEntrega parcial\nr\n1\n4\n\nn\nn\n' | executar > segunda.txt
           grep -F 'Status da conferência: Concluída com pendências' segunda.txt
           grep -F '"Lote";3;4;1;"sobra 1 unidade.";"A apurar"' historico/*.csv
+
+      - name: Preserva o item ao cancelar ou interromper a revisão
+        shell: bash
+        run: |
+          cd "$(mktemp -d)"
+          executar() { java -cp "$RUNNER_TEMP/classes" Main; }
+          printf '\nLote\n3\n2\nEntrega parcial\nr\n0\nr\n1\n4\n' | executar > saida.txt
+          grep -F 'Status da conferência: Interrompida' saida.txt
+          grep -F 'Lote | Esperada: 3 | Recebida: 2' saida.txt
+          grep -F 'Justificativa: Entrega parcial' saida.txt
+          test ! -e historico
