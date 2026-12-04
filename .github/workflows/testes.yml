@@ -31,3 +31,11 @@ jobs:
           printf '\nOutro\n1\n1\nn\nn\n' | executar | grep -F 'Status da conferência: Concluída'
           test "$(ls historico/*.csv | wc -l)" -eq 2
           test "$(ls conferencia-*.csv | wc -l)" -eq 1
+      - name: Recuperar relatório após falha ao arquivar
+        shell: bash
+        run: |
+          cd "$(mktemp -d)"
+          touch historico
+          printf 'NF-7\nCaixa\n2\n2\nn\ns\n' | java -cp "$RUNNER_TEMP/classes" Main > saida.txt
+          grep -F 'Falha ao salvar no histórico' saida.txt
+          grep -F '"NF-7";"Concluída"' conferencia-*.csv
