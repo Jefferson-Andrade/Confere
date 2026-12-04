@@ -39,3 +39,12 @@ jobs:
           printf 'NF-7\nCaixa\n2\n2\nn\ns\n' | java -cp "$RUNNER_TEMP/classes" Main > saida.txt
           grep -F 'Falha ao salvar no histórico' saida.txt
           grep -F '"NF-7";"Concluída"' conferencia-*.csv
+      - name: Preservar apenas os itens completos no resumo interrompido
+        shell: bash
+        run: |
+          cd "$(mktemp -d)"
+          printf '\nCaixa A\n4\n4\ns\nCaixa B\n2\n' | java -cp "$RUNNER_TEMP/classes" Main > saida.txt
+          grep -F 'Status da conferência: Interrompida' saida.txt
+          grep -F 'Total de itens conferidos: 1' saida.txt
+          grep -F 'Caixa A | Esperada: 4 | Recebida: 4' saida.txt
+          test ! -e historico
