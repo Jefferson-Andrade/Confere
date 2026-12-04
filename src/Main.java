@@ -122,13 +122,16 @@ public class Main {
         }
         String justificativa = "";
         if (recebida != anterior.quantidadeEsperada()) {
-            System.out.print("Justificativa (Enter para manter a anterior): ");
+            boolean mesmaQuantidade = recebida == anterior.quantidadeRecebida();
+            System.out.print(mesmaQuantidade
+                    ? "Justificativa (Enter para manter a anterior): "
+                    : "Justificativa da nova divergência (Enter para registrar A apurar): ");
             if (!entrada.hasNextLine()) {
                 return;
             }
             justificativa = entrada.nextLine().strip();
             if (justificativa.isEmpty()) {
-                justificativa = anterior.justificativa().isEmpty() ? A_APURAR : anterior.justificativa();
+                justificativa = mesmaQuantidade ? anterior.justificativa() : A_APURAR;
             }
         }
         Conferencia revisado = new Conferencia(anterior.produto(), anterior.quantidadeEsperada(),
