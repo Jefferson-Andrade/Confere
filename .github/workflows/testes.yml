@@ -1,0 +1,33 @@
+name: Testar Confere
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  conferencia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compilar e testar as regras de conferência
+        run: |
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/classes" src/Main.java tests/ConferenciaTest.java
+          java -cp "$RUNNER_TEMP/classes" ConferenciaTest
+      - name: Conferir encerramento, exportação e consulta em nova execução
+        shell: bash
+        run: |
+          cd "$(mktemp -d)"
+          executar() { java -cp "$RUNNER_TEMP/classes" Main "$@"; }
+          executar --historico | grep -F 'Nenhuma conferência arquivada.'
+          printf '001\nCaixa; azul\n3\n2\n\nn\ns\n' | executar > sessao.txt
+          grep -F 'Concluída com pendências' sessao.txt
+          cmp historico/*.csv conferencia-*.csv
+          grep -F '"Caixa; azul";3;2;-1;"falta 1 unidade.";"A apurar";"001";"Concluída com pendências"' historico/*.csv
+          executar --historico | grep -F "$(realpath historico/*.csv)"
+          printf '\nOutro\n1\n1\n' | executar | grep -F 'Status da conferência: Interrompida'
+          test "$(ls historico/*.csv | wc -l)" -eq 1
+          printf '\nOutro\n1\n1\nn\nn\n' | executar | grep -F 'Status da conferência: Concluída'
+          test "$(ls historico/*.csv | wc -l)" -eq 2
+          test "$(ls conferencia-*.csv | wc -l)" -eq 1
