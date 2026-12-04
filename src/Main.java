@@ -3,6 +3,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
+import java.util.UUID;
+import java.util.stream.Stream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -11,6 +16,11 @@ public class Main {
     private static final String A_APURAR = "A apurar";
 
     public static void main(String[] args) {
+        Path historico = Path.of("historico");
+        if (args.length > 0 && args[0].equals("--historico")) {
+            mostrarHistorico(historico);
+            return;
+        }
         Scanner entrada = new Scanner(System.in);
         List<Conferencia> conferencias = new ArrayList<>();
 
@@ -18,7 +28,8 @@ public class Main {
         System.out.print("Número da nota fiscal ou do pedido (Enter para deixar em branco): ");
         String referencia = entrada.hasNextLine() ? entrada.nextLine().strip() : "";
 
-        do {
+        boolean encerrada = false;
+        while (true) {
             String produto = lerProduto(entrada);
             if (produto == null) {
                 break;
@@ -49,14 +60,29 @@ public class Main {
             System.out.println("Diferença: " + conferencia.diferenca());
             System.out.println("Resultado: " + conferencia.resultado());
 
-        } while (lerConfirmacao(entrada, "Deseja conferir outro produto? (s/n): "));
+            String resposta = lerOpcao(entrada, "Deseja conferir outro produto? (s/n): ");
+            if (!resposta.equals("s")) {
+                encerrada = resposta.equals("n");
+                break;
+            }
+        }
 
         if (!conferencias.isEmpty()) {
             Resumo resumo = calcularResumo(conferencias);
-            exibirResumo(referencia, conferencias, resumo);
-            if (lerConfirmacao(entrada, "Deseja exportar o resumo para CSV? (s/n): ")) {
+            String status = encerrada ? resumo.status() : "Interrompida";
+            exibirResumo(referencia, conferencias, resumo, status);
+            if (encerrada) {
                 try {
-                    Path arquivo = exportarCsv(referencia, conferencias, resumo.status());
+                    Files.createDirectories(historico);
+                    Path arquivo = exportarCsv(historico, referencia, conferencias, status);
+                    System.out.println("Conferência salva no histórico: " + arquivo);
+                } catch (IOException erro) {
+                    System.out.println("Falha ao salvar no histórico: " + erro.getMessage());
+                }
+            }
+            if (encerrada && lerOpcao(entrada, "Deseja exportar o resumo para CSV? (s/n): ").equals("s")) {
+                try {
+                    Path arquivo = exportarCsv(Path.of("."), referencia, conferencias, status);
                     System.out.println("CSV salvo em: " + arquivo);
                 } catch (IOException erro) {
                     System.out.println("Não foi possível salvar o CSV: " + erro.getMessage());
@@ -101,13 +127,13 @@ public class Main {
         return new Resumo(corretos, faltas, sobras, aApurar);
     }
 
-    private static void exibirResumo(String referencia, List<Conferencia> conferencias, Resumo resumo) {
+    private static void exibirResumo(String referencia, List<Conferencia> conferencias, Resumo resumo, String status) {
         System.out.println();
         System.out.println("=== RESUMO DA CONFERÊNCIA ===");
         if (!referencia.isEmpty()) {
             System.out.println("Nota fiscal ou pedido: " + referencia);
         }
-        System.out.println("Status da conferência: " + resumo.status());
+        System.out.println("Status da conferência: " + status);
         System.out.println("Total de itens conferidos: " + conferencias.size());
         System.out.println("Corretos: " + resumo.corretos());
         System.out.println("Com falta: " + resumo.faltas());
@@ -124,10 +150,12 @@ public class Main {
         }
     }
 
-    private static Path exportarCsv(String referencia, List<Conferencia> conferencias, String status)
+    private static Path exportarCsv(Path pasta, String referencia, List<Conferencia> conferencias, String status)
             throws IOException {
-        Path arquivo = Files.createTempFile(Path.of(".").toAbsolutePath().normalize(),
-                "conferencia-", ".csv");
+        String data = LocalDateTime.now().format(DateTimeFormatter.ofPattern("uuuu-MM-dd_HH-mm-ss"));
+        Path destino = pasta.toAbsolutePath().normalize().resolve(
+                "conferencia-" + data + "-" + UUID.randomUUID() + ".csv");
+        Path arquivo = Files.createTempFile(pasta, "confere-", ".tmp");
 
         try (BufferedWriter csv = Files.newBufferedWriter(arquivo, StandardCharsets.UTF_8)) {
             // O BOM ajuda o Excel a identificar a codificação UTF-8.
@@ -157,7 +185,32 @@ public class Main {
             throw erro;
         }
 
-        return arquivo;
+        try {
+            return Files.move(arquivo, destino);
+        } finally {
+            Files.deleteIfExists(arquivo);
+        }
+    }
+
+    private static void mostrarHistorico(Path pasta) {
+        System.out.println("=== HISTÓRICO DE CONFERÊNCIAS ===");
+        try (Stream<Path> arquivos = Files.list(pasta)) {
+            List<Path> sessoes = arquivos.filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName().toString().startsWith("conferencia-"))
+                    .filter(p -> p.getFileName().toString().endsWith(".csv"))
+                    .sorted(Comparator.reverseOrder())
+                    .toList();
+            if (sessoes.isEmpty()) {
+                System.out.println("Nenhuma conferência arquivada.");
+            }
+            for (Path sessao : sessoes) {
+                System.out.println(sessao.toAbsolutePath().normalize());
+            }
+        } catch (java.nio.file.NoSuchFileException erro) {
+            System.out.println("Nenhuma conferência arquivada.");
+        } catch (IOException erro) {
+            System.out.println("Falha ao consultar o histórico: " + erro.getMessage());
+        }
     }
 
     private static String campoCsv(String texto) {
@@ -175,20 +228,20 @@ public class Main {
         return justificativa.isEmpty() ? A_APURAR : justificativa;
     }
 
-    private static boolean lerConfirmacao(Scanner entrada, String pergunta) {
+    private static String lerOpcao(Scanner entrada, String pergunta) {
         while (true) {
             System.out.print(pergunta);
             if (!entrada.hasNextLine()) {
-                return false;
+                return "";
             }
 
             String resposta = entrada.nextLine().trim();
             if (resposta.equalsIgnoreCase("s")) {
                 System.out.println();
-                return true;
+                return "s";
             }
             if (resposta.equalsIgnoreCase("n")) {
-                return false;
+                return "n";
             }
             System.out.println("Opção inválida. Digite s para continuar ou n para sair.");
         }
@@ -256,3 +309,4 @@ public class Main {
         }
     }
 }
+
